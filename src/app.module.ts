@@ -3,8 +3,10 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { VillagesModule } from './modules/villages/villages.module';
+
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
+import { AgricultureModule } from './modules/agriculture/agriculture.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -32,6 +34,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
     }),
     VillagesModule,
+    VillagesModule,
+AgricultureModule,
   ],
   controllers: [AppController],
   providers: [AppService],

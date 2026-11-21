@@ -8,6 +8,7 @@ import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
 import { AgricultureModule } from './modules/agriculture/agriculture.module';
 import { EconomyModule } from './modules/economy/economy.module';
+import { FacilitiesModule } from './modules/facilities/facilities.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -37,6 +38,7 @@ EconomyModule,
     VillagesModule,
     VillagesModule,
 AgricultureModule,
+FacilitiesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

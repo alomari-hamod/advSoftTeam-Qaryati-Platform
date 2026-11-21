@@ -9,6 +9,7 @@ import * as Joi from 'joi';
 import { AgricultureModule } from './modules/agriculture/agriculture.module';
 import { EconomyModule } from './modules/economy/economy.module';
 import { FacilitiesModule } from './modules/facilities/facilities.module';
+import { GeographyModule } from './modules/geography/geography.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -39,6 +40,7 @@ EconomyModule,
     VillagesModule,
 AgricultureModule,
 FacilitiesModule,
+GeographyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

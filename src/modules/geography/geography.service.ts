@@ -1,12 +1,15 @@
 
+
 import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
+ 
 
 import { CreateGeographyDto } from './dto/create-geography.dto';
-
+import { UpdateGeographyDto } from './dto/update-geography.dto';
 export interface VillageGeography {
   villageId: string;
   latitude: number;
@@ -50,4 +53,32 @@ export class GeographyService {
 
     return location;
   }
+
+update(
+  villageId: string,
+  dto: UpdateGeographyDto,
+): VillageGeography {
+  if (Object.keys(dto).length === 0) {
+    throw new BadRequestException('No fields provided');
+  }
+
+  const location = this.findByVillageId(villageId);
+
+  Object.assign(location, dto);
+
+  return location;
+}
+
+remove(villageId: string): { message: string } {
+  this.findByVillageId(villageId);
+
+  this.locations = this.locations.filter(
+    (item) => item.villageId !== villageId,
+  );
+
+  return {
+    message: 'Geographic information deleted successfully',
+  };
+}
+
 }

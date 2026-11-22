@@ -28,9 +28,9 @@ export class FacilitiesController {
   }
 
   @Post()
-  create(@Body() dto: CreateFacilityDto) {
-    return this.facilitiesService.create(dto);
-  }
+create(@Body() dto: CreateFacilityDto) {
+  return this.facilitiesService.create(dto);
+}
 
   @Patch(':id')
   update(

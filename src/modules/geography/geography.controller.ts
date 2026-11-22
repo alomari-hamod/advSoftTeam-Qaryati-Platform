@@ -7,7 +7,9 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
 
 import { GeographyService } from './geography.service';
@@ -24,6 +26,18 @@ export class GeographyController {
   @Post()
   create(@Body() dto: CreateGeographyDto) {
     return this.geographyService.create(dto);
+  }
+
+  // Search for a location using External API
+  @Get('search')
+  searchLocation(@Query('name') name: string) {
+    if (!name || !name.trim()) {
+      throw new BadRequestException(
+        'Village name is required',
+      );
+    }
+
+    return this.geographyService.searchLocation(name.trim());
   }
 
   // Get geographic information by village ID

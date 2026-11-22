@@ -10,6 +10,9 @@ import {
 
 import { CreateGeographyDto } from './dto/create-geography.dto';
 import { UpdateGeographyDto } from './dto/update-geography.dto';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
+import { ServiceUnavailableException } from '@nestjs/common';
 export interface VillageGeography {
   villageId: string;
   latitude: number;
@@ -20,6 +23,7 @@ export interface VillageGeography {
 
 @Injectable()
 export class GeographyService {
+  constructor(private readonly httpService: HttpService) {}
   private locations: VillageGeography[] = [];
 
   create(dto: CreateGeographyDto): VillageGeography {
@@ -38,6 +42,7 @@ export class GeographyService {
     this.locations.push(location);
 
     return location;
+    
   }
 
   findByVillageId(villageId: string): VillageGeography {
@@ -80,5 +85,33 @@ remove(villageId: string): { message: string } {
     message: 'Geographic information deleted successfully',
   };
 }
+
+async searchLocation(name: string) {
+  try {
+    const response = await firstValueFrom(
+      this.httpService.get(
+        'https://nominatim.openstreetmap.org/search',
+        {
+          params: {
+            q: `${name}, Palestine`,
+            format: 'jsonv2',
+            limit: 5,
+          },
+          headers: {
+            'User-Agent': 'QaryatiPlatform/1.0 (academic project)',
+            'Accept-Language': 'en',
+          },
+        },
+      ),
+    );
+
+    return response.data;
+  } catch {
+    throw new ServiceUnavailableException(
+      'External geography service is unavailable',
+    );
+  }
+}
+
 
 }

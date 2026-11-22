@@ -1,5 +1,7 @@
+
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule, ObserveInstrument } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
@@ -17,7 +19,23 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
   app.useGlobalFilters(new HttpExceptionFilter());
+
+  // Swagger configuration
+  const config = new DocumentBuilder()
+    .setTitle('Qaryati API')
+    .setDescription('Palestinian Villages Knowledge Platform')
+    .setVersion('1.0')
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+
+  SwaggerModule.setup('api/docs', app, document, {
+    useGlobalPrefix: false,
+  });
+
   await app.listen(process.env.PORT ?? 3000);
 }
+
 void bootstrap();

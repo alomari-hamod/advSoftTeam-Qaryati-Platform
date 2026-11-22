@@ -148,4 +148,177 @@ it('should return structured 404 error', async () => {
 });
 
 
+
+
+
+
+
+it('GET should search alternative and historical names', async () => {
+  await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send({
+      nameAr: 'بيت دجن',
+      governorate: 'نابلس',
+      alternativeNames: ['Beit Dajan'],
+      historicalNames: ['Bayt Dajan'],
+    })
+    .expect(201);
+
+  const response = await request(app.getHttpServer())
+    .get('/api/v1/villages')
+    .query({ search: 'Bayt Dajan' })
+    .expect(200);
+
+  expect(response.body).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ nameAr: 'بيت دجن' }),
+    ]),
+  );
+});
+
+it('GET should filter villages by governorate', async () => {
+  const response = await request(app.getHttpServer())
+    .get('/api/v1/villages')
+    .query({ governorate: 'نابلس' })
+    .expect(200);
+
+  expect(response.body.length).toBeGreaterThan(0);
+  expect(
+    response.body.every(
+      (village: { governorate: string }) =>
+        village.governorate === 'نابلس',
+    ),
+  ).toBe(true);
+});
+
+it('GET should paginate villages', async () => {
+  const response = await request(app.getHttpServer())
+    .get('/api/v1/villages')
+    .query({ page: 1, limit: 2 })
+    .expect(200);
+
+  expect(response.body.data).toBeDefined();
+  expect(response.body.data.length).toBeLessThanOrEqual(2);
+  expect(response.body.meta.page).toBe(1);
+  expect(response.body.meta.limit).toBe(2);
+});
+
+it('GET should sort villages', async () => {
+  const response = await request(app.getHttpServer())
+    .get('/api/v1/villages')
+    .query({ sort: 'asc', page: 1, limit: 100 })
+    .expect(200);
+
+  const names = response.body.data.map(
+    (village: { nameAr: string }) => village.nameAr,
+  );
+
+  expect(names).toEqual(
+    [...names].sort((a, b) => a.localeCompare(b, 'ar')),
+  );
+});
+
+
+
+
+
+
+it('POST should reject whitespace-only village names', async () => {
+  const response = await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send({
+      nameAr: '   ',
+      governorate: 'نابلس',
+    })
+    .expect(400);
+
+  expect(response.body.statusCode).toBe(400);
+});
+
+it('POST should trim village names', async () => {
+  const response = await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send({
+      nameAr: '  عصيرة الشمالية  ',
+      governorate: '  نابلس  ',
+    })
+    .expect(201);
+
+  expect(response.body.nameAr).toBe('عصيرة الشمالية');
+  expect(response.body.governorate).toBe('نابلس');
+});
+
+
+
+
+
+
+it('POST should reject duplicate villages', async () => {
+  const village = {
+    nameAr: 'دير شرف',
+    governorate: 'نابلس',
+  };
+
+  await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send(village)
+    .expect(201);
+
+  const response = await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send({
+      nameAr: '  دير شرف  ',
+      governorate: 'نابلس',
+    })
+    .expect(409);
+
+  expect(response.body.statusCode).toBe(409);
+  expect(response.body.message).toBe(
+    'Village already exists in this governorate',
+  );
+});
+
+
+
+
+
+
+it('PATCH should reject duplicate village names', async () => {
+  const first = await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send({
+      nameAr: 'بيت إيبا',
+      governorate: 'نابلس',
+    })
+    .expect(201);
+
+  const second = await request(app.getHttpServer())
+    .post('/api/v1/villages')
+    .send({
+      nameAr: 'زواتا',
+      governorate: 'نابلس',
+    })
+    .expect(201);
+
+  const response = await request(app.getHttpServer())
+    .patch(`/api/v1/villages/${second.body.id}`)
+    .send({
+      nameAr: 'بيت إيبا',
+    })
+    .expect(409);
+
+  expect(response.body.statusCode).toBe(409);
+  expect(response.body.message).toBe(
+    'Village already exists in this governorate',
+  );
+
+  // Ensure original data was not modified
+  const unchanged = await request(app.getHttpServer())
+    .get(`/api/v1/villages/${second.body.id}`)
+    .expect(200);
+
+  expect(unchanged.body.nameAr).toBe('زواتا');
+});
+
+
 });

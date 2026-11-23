@@ -1,26 +1,7 @@
 
-import {
-  IsOptional,
-  IsString,
-  IsNotEmpty,
-  MaxLength,
-} from 'class-validator';
+import { PartialType } from '@nestjs/swagger';
+import { CreateVillageDto } from './create-village.dto';
 
-export class UpdateVillageDto {
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(150)
-  nameAr?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(150)
-  nameEn?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(150)
-  governorate?: string;
-}
+export class UpdateVillageDto extends PartialType(
+  CreateVillageDto,
+) {}

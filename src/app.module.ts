@@ -3,8 +3,13 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { VillagesModule } from './modules/villages/villages.module';
+
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
+import { AgricultureModule } from './modules/agriculture/agriculture.module';
+import { EconomyModule } from './modules/economy/economy.module';
+import { FacilitiesModule } from './modules/facilities/facilities.module';
+import { GeographyModule } from './modules/geography/geography.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -18,7 +23,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'qaryati-backend',
     }),
-
+EconomyModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
@@ -32,6 +37,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
     }),
     VillagesModule,
+    VillagesModule,
+AgricultureModule,
+FacilitiesModule,
+GeographyModule,
   ],
   controllers: [AppController],
   providers: [AppService],

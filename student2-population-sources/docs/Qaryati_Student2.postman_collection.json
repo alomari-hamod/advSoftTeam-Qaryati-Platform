@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "Qaryati — Student 2 Population & Sources",
+    "description": "Demo request collection; use IDs from your database and a valid JWT from the team Auth module. Population numbers are fictional examples.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List sources",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/sources?page=1&limit=20"
+      }
+    },
+    {
+      "name": "Read source",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/sources/{{sourceId}}"
+      }
+    },
+    {
+      "name": "Create source",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/sources",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Demonstration census\",\n  \"publisher\": \"Example Publisher\",\n  \"type\": \"CENSUS\",\n  \"publishedYear\": 2017,\n  \"referenceCode\": \"DEV-SAMPLE-2017\",\n  \"url\": \"https://example.org/census\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Update source",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/sources/{{sourceId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"citationNote\": \"Checked page 12\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "List population",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/villages/{{villageId}}/populations?page=1&limit=20&order=desc"
+      }
+    },
+    {
+      "name": "Population summary (raw SQL)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/villages/{{villageId}}/populations/summary"
+      }
+    },
+    {
+      "name": "Read population record",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/population-records/{{recordId}}"
+      }
+    },
+    {
+      "name": "Create population",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/villages/{{villageId}}/populations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"referenceYear\": 2017,\n  \"population\": 2250,\n  \"sourceId\": \"{{sourceId}}\",\n  \"notes\": \"Demonstration figure only\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Update population",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/population-records/{{recordId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"population\": 2251,\n  \"notes\": \"Demo correction\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Verify population",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/population-records/{{recordId}}/verify",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Archive population",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/population-records/{{recordId}}"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "villageId",
+      "value": "REPLACE_WITH_UUID"
+    },
+    {
+      "key": "sourceId",
+      "value": "REPLACE_WITH_UUID"
+    },
+    {
+      "key": "recordId",
+      "value": "REPLACE_WITH_UUID"
+    },
+    {
+      "key": "accessToken",
+      "value": "REPLACE_WITH_VALID_JWT"
+    }
+  ]
+}

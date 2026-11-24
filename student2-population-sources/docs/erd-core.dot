@@ -1,0 +1,17 @@
+digraph ERD {
+  graph [rankdir=LR, bgcolor="#fcfcfd", pad="0.5", nodesep="0.7", ranksep="1", splines=polyline];
+  node [shape=plain, fontname="DejaVu Sans"];
+  edge [color="#64748b", arrowsize=0.7, penwidth=1.6, fontname="DejaVu Sans", fontsize=10];
+  Governorate [label=<<TABLE BORDER="1" COLOR="#cbd5e1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD COLSPAN="2" BGCOLOR="#0f172a"><FONT COLOR="white"><B>Governorate</B></FONT></TD></TR><TR><TD>PK</TD><TD ALIGN="LEFT">id UUID</TD></TR><TR><TD>UK</TD><TD ALIGN="LEFT">code</TD></TR><TR><TD></TD><TD ALIGN="LEFT">nameAr, nameEn</TD></TR></TABLE>>];
+  Village [label=<<TABLE BORDER="1" COLOR="#cbd5e1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD COLSPAN="2" BGCOLOR="#0f172a"><FONT COLOR="white"><B>Village</B></FONT></TD></TR><TR><TD>PK</TD><TD ALIGN="LEFT">id UUID</TD></TR><TR><TD>FK</TD><TD ALIGN="LEFT">governorateId</TD></TR><TR><TD>UK</TD><TD ALIGN="LEFT">slug</TD></TR><TR><TD></TD><TD ALIGN="LEFT">nameAr / nameEn</TD></TR><TR><TD></TD><TD ALIGN="LEFT">latitude / longitude</TD></TR></TABLE>>];
+  Source [label=<<TABLE BORDER="1" COLOR="#cbd5e1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD COLSPAN="2" BGCOLOR="#0f172a"><FONT COLOR="white"><B>Source</B></FONT></TD></TR><TR><TD>PK</TD><TD ALIGN="LEFT">id UUID</TD></TR><TR><TD>UK</TD><TD ALIGN="LEFT">referenceCode</TD></TR><TR><TD></TD><TD ALIGN="LEFT">title / publisher</TD></TR><TR><TD></TD><TD ALIGN="LEFT">type / isActive</TD></TR></TABLE>>];
+  Population [label=<<TABLE BORDER="1" COLOR="#86efac" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD COLSPAN="2" BGCOLOR="#166534"><FONT COLOR="white"><B>PopulationRecord</B></FONT></TD></TR><TR><TD>PK</TD><TD ALIGN="LEFT">id UUID</TD></TR><TR><TD>FK</TD><TD ALIGN="LEFT">villageId</TD></TR><TR><TD>FK</TD><TD ALIGN="LEFT">sourceId</TD></TR><TR><TD></TD><TD ALIGN="LEFT">referenceYear / population</TD></TR><TR><TD></TD><TD ALIGN="LEFT">status / archivedAt</TD></TR><TR><TD></TD><TD ALIGN="LEFT">verification metadata</TD></TR><TR><TD>UK</TD><TD ALIGN="LEFT">village + year + source</TD></TR></TABLE>>];
+  User [label=<<TABLE BORDER="1" COLOR="#cbd5e1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD COLSPAN="2" BGCOLOR="#0f172a"><FONT COLOR="white"><B>User</B></FONT></TD></TR><TR><TD>PK</TD><TD ALIGN="LEFT">id UUID</TD></TR><TR><TD>UK</TD><TD ALIGN="LEFT">email</TD></TR><TR><TD></TD><TD ALIGN="LEFT">role / isActive</TD></TR></TABLE>>];
+  Audit [label=<<TABLE BORDER="1" COLOR="#cbd5e1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD COLSPAN="2" BGCOLOR="#0f172a"><FONT COLOR="white"><B>AuditLog</B></FONT></TD></TR><TR><TD>PK</TD><TD ALIGN="LEFT">id UUID</TD></TR><TR><TD>FK</TD><TD ALIGN="LEFT">actorId</TD></TR><TR><TD></TD><TD ALIGN="LEFT">entityType / entityId</TD></TR><TR><TD></TD><TD ALIGN="LEFT">action / before / after</TD></TR></TABLE>>];
+  Governorate -> Village [label="1 : N"];
+  Village -> Population [label="1 : N"];
+  Source -> Population [label="1 : N"];
+  User -> Population [label="created/verified"];
+  User -> Source [label="created"];
+  User -> Audit [label="1 : N"];
+}

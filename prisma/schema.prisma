@@ -1,0 +1,294 @@
+// Qaryati shared relational contract — owned by student 2; other module owners review before merge.
+// Target: Prisma ORM 6.x + PostgreSQL 16.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  EDITOR
+  REVIEWER
+  VIEWER
+}
+
+enum VillageNameKind {
+  ALTERNATIVE
+  HISTORICAL
+  TRANSLITERATION
+  FORMER
+}
+
+enum SourceType {
+  CENSUS
+  GOVERNMENT
+  ACADEMIC
+  BOOK
+  WEBSITE
+  ARCHIVE
+  OTHER
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  DISPUTED
+  REJECTED
+}
+
+enum LandmarkType {
+  ARCHAEOLOGICAL
+  HERITAGE
+  RELIGIOUS
+  SPRING
+  VIEWPOINT
+  OTHER
+}
+
+enum FacilityType {
+  SCHOOL
+  CLINIC
+  LIBRARY
+  COMMUNITY_CENTER
+  PARK
+  SPORTS
+  OTHER
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  ARCHIVE
+  VERIFY
+  CONFLICT
+}
+
+model Governorate {
+  id        String    @id @default(uuid()) @db.Uuid
+  nameAr    String    @unique @db.VarChar(120)
+  nameEn    String?   @db.VarChar(120)
+  code      String    @unique @db.VarChar(30)
+  villages  Village[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Village {
+  id                 String           @id @default(uuid()) @db.Uuid
+  slug               String           @unique @db.VarChar(160)
+  nameAr             String           @db.VarChar(160)
+  nameEn             String?          @db.VarChar(160)
+  nameOrigin         String?          @db.Text
+  nameOriginSourceId String?          @db.Uuid
+  nameOriginSource   Source?          @relation("VillageNameOrigin", fields: [nameOriginSourceId], references: [id], onDelete: SetNull)
+  governorateId      String           @db.Uuid
+  governorate        Governorate      @relation(fields: [governorateId], references: [id], onDelete: Restrict)
+  localAuthority     String?          @db.VarChar(200)
+  locationDescription String?         @db.Text
+  latitude           Decimal?         @db.Decimal(9, 6)
+  longitude          Decimal?         @db.Decimal(9, 6)
+  elevationMeters    Int?
+  landAreaKm2        Decimal?         @db.Decimal(12, 3)
+  historicalOverview String?          @db.Text
+  aliases            VillageAlias[]
+  populations        PopulationRecord[]
+  historicalEvents   HistoricalEvent[]
+  landmarks          Landmark[]
+  heritageItems      HeritageItem[]
+  agricultureItems   AgricultureItem[]
+  economicActivities EconomicActivity[]
+  facilities         Facility[]
+  neighborsFrom      VillageNeighbor[] @relation("VillageNeighborFrom")
+  neighborsTo        VillageNeighbor[] @relation("VillageNeighborTo")
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([governorateId, nameAr])
+  @@index([nameAr])
+}
+
+model VillageAlias {
+  id        String          @id @default(uuid()) @db.Uuid
+  villageId String          @db.Uuid
+  village   Village         @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  name      String          @db.VarChar(200)
+  language  String?         @db.VarChar(10)
+  kind      VillageNameKind
+  sourceId  String?         @db.Uuid
+  source    Source?         @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdAt DateTime        @default(now())
+
+  @@unique([villageId, name, kind])
+  @@index([name])
+}
+
+model VillageNeighbor {
+  villageId  String  @db.Uuid
+  neighborId String  @db.Uuid
+  village    Village @relation("VillageNeighborFrom", fields: [villageId], references: [id], onDelete: Cascade)
+  neighbor   Village @relation("VillageNeighborTo", fields: [neighborId], references: [id], onDelete: Cascade)
+  note       String? @db.VarChar(250)
+
+  @@id([villageId, neighborId])
+}
+
+model Source {
+  id              String       @id @default(uuid()) @db.Uuid
+  referenceCode   String?      @unique @db.VarChar(120)
+  title           String       @db.VarChar(300)
+  publisher       String       @db.VarChar(200)
+  type            SourceType
+  url             String?      @db.Text
+  publishedYear   Int?
+  citationNote    String?      @db.Text
+  isActive        Boolean      @default(true)
+  createdById     String?      @db.Uuid
+  createdBy       User?        @relation("SourceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  populations     PopulationRecord[]
+  nameOrigins     Village[]    @relation("VillageNameOrigin")
+  villageAliases  VillageAlias[]
+  historicalEvents HistoricalEvent[]
+  landmarks       Landmark[]
+  heritageItems   HeritageItem[]
+  agricultureItems AgricultureItem[]
+  economicActivities EconomicActivity[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([type, isActive])
+}
+
+model PopulationRecord {
+  id            String             @id @default(uuid()) @db.Uuid
+  villageId     String             @db.Uuid
+  village       Village            @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  referenceYear Int
+  population    Int
+  sourceId      String             @db.Uuid
+  source        Source             @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  status        VerificationStatus @default(PENDING)
+  notes         String?            @db.Text
+  conflictNote  String?            @db.Text
+  createdById   String?            @db.Uuid
+  createdBy     User?              @relation("PopulationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedById  String?            @db.Uuid
+  verifiedBy    User?              @relation("PopulationVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verifiedAt    DateTime?
+  archivedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  // Same village/year from different sources is ALLOWED: essential for provenance.
+  // Archived records still reserve this key; edits/restoration must remain auditable.
+  @@unique([villageId, referenceYear, sourceId])
+  @@index([villageId, archivedAt, referenceYear(sort: Desc)])
+  @@index([sourceId])
+  @@index([status, archivedAt])
+}
+
+model HistoricalEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  villageId   String   @db.Uuid
+  village     Village  @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  title       String   @db.VarChar(200)
+  description String?  @db.Text
+  eventYear   Int?
+  sourceId    String?  @db.Uuid
+  source      Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  @@index([villageId, eventYear])
+}
+
+model Landmark {
+  id          String       @id @default(uuid()) @db.Uuid
+  villageId   String       @db.Uuid
+  village     Village      @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  name        String       @db.VarChar(200)
+  type        LandmarkType
+  description String?      @db.Text
+  latitude    Decimal?     @db.Decimal(9, 6)
+  longitude   Decimal?     @db.Decimal(9, 6)
+  sourceId    String?      @db.Uuid
+  source      Source?      @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  @@index([villageId, type])
+}
+
+model HeritageItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  villageId   String   @db.Uuid
+  village     Village  @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  category    String   @db.VarChar(100)
+  name        String   @db.VarChar(200)
+  description String?  @db.Text
+  sourceId    String?  @db.Uuid
+  source      Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  @@index([villageId, category])
+}
+
+model AgricultureItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  villageId   String   @db.Uuid
+  village     Village  @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  cropName    String   @db.VarChar(160)
+  description String?  @db.Text
+  sourceId    String?  @db.Uuid
+  source      Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  @@unique([villageId, cropName])
+}
+
+model EconomicActivity {
+  id          String   @id @default(uuid()) @db.Uuid
+  villageId   String   @db.Uuid
+  village     Village  @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  name        String   @db.VarChar(160)
+  description String?  @db.Text
+  sourceId    String?  @db.Uuid
+  source      Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  @@index([villageId])
+}
+
+model Facility {
+  id          String       @id @default(uuid()) @db.Uuid
+  villageId   String       @db.Uuid
+  village     Village      @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  name        String       @db.VarChar(200)
+  type        FacilityType
+  description String?      @db.Text
+  createdAt   DateTime     @default(now())
+  @@index([villageId, type])
+}
+
+model User {
+  id          String      @id @default(uuid()) @db.Uuid
+  email       String      @unique @db.VarChar(250)
+  passwordHash String     @db.VarChar(255)
+  role        UserRole    @default(VIEWER)
+  isActive    Boolean     @default(true)
+  createdSources Source[] @relation("SourceCreatedBy")
+  createdPopulation PopulationRecord[] @relation("PopulationCreatedBy")
+  verifiedPopulation PopulationRecord[] @relation("PopulationVerifiedBy")
+  audits      AuditLog[]  @relation("AuditActor")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model AuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  actorId    String?     @db.Uuid
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  entityType String      @db.VarChar(80)
+  entityId   String      @db.Uuid
+  action     AuditAction
+  before     Json?
+  after      Json?
+  requestId  String?     @db.VarChar(100)
+  createdAt  DateTime    @default(now())
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+}

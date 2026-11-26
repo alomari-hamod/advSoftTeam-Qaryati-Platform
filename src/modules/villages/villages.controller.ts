@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 
 import {
@@ -20,10 +21,19 @@ import {
   ApiBody,
   ApiExtraModels,
   ApiOkResponse,
+  ApiBearerAuth,
   getSchemaPath,
 } from '@nestjs/swagger';
 
-import { VillagesService } from './villages.service';
+import { UserRole } from '@prisma/client';
+
+import { JwtAccessGuard } from '../../common/auth/jwt-access.guard';
+import {
+  Roles,
+  RolesGuard,
+} from '../../common/auth/roles.guard';
+
+import { VillagesPrismaService } from './villages.prisma.service';
 import { CreateVillageDto } from './dto/create-village.dto';
 import { UpdateVillageDto } from './dto/update-village.dto';
 import { VillageResponseDto } from './responses/village-response.dto';
@@ -33,14 +43,18 @@ import { PaginatedVillagesResponseDto } from './responses/paginated-villages-res
 @Controller('villages')
 export class VillagesController {
   constructor(
-    private readonly villagesService: VillagesService,
+    private readonly villagesService: VillagesPrismaService,
   ) {}
 
+  // CREATE VILLAGE - ADMIN / EDITOR
   @Post()
+  @UseGuards(JwtAccessGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a new village',
     description:
-      'Creates a village with identity and administrative information.',
+      'Creates a village with identity and administrative information. Requires ADMIN or EDITOR role.',
   })
   @ApiBody({ type: CreateVillageDto })
   @ApiResponse({
@@ -53,6 +67,14 @@ export class VillagesController {
     description: 'Invalid village data',
   })
   @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Insufficient permissions',
+  })
+  @ApiResponse({
     status: 409,
     description: 'Village already exists in this governorate',
   })
@@ -60,6 +82,7 @@ export class VillagesController {
     return this.villagesService.create(dto);
   }
 
+  // GET ALL VILLAGES - PUBLIC
   @Get()
   @ApiOperation({
     summary: 'Get all villages',
@@ -70,7 +93,8 @@ export class VillagesController {
     name: 'search',
     required: false,
     type: String,
-    description: 'Search by Arabic, English, alternative, or historical name',
+    description:
+      'Search by Arabic, English, alternative, or historical name',
   })
   @ApiQuery({
     name: 'governorate',
@@ -139,6 +163,7 @@ export class VillagesController {
     );
   }
 
+  // GET VILLAGE BY ID - PUBLIC
   @Get(':id')
   @ApiOperation({
     summary: 'Get village by ID',
@@ -165,9 +190,15 @@ export class VillagesController {
     return this.villagesService.findOne(id);
   }
 
+  // UPDATE VILLAGE - ADMIN / EDITOR
   @Patch(':id')
+  @UseGuards(JwtAccessGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.EDITOR)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update village information',
+    description:
+      'Updates village information. Requires ADMIN or EDITOR role.',
   })
   @ApiParam({
     name: 'id',
@@ -187,6 +218,14 @@ export class VillagesController {
     description: 'Invalid request data or UUID',
   })
   @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Insufficient permissions',
+  })
+  @ApiResponse({
     status: 404,
     description: 'Village not found',
   })
@@ -201,9 +240,15 @@ export class VillagesController {
     return this.villagesService.update(id, dto);
   }
 
+  // DELETE VILLAGE - ADMIN ONLY
   @Delete(':id')
+  @UseGuards(JwtAccessGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete a village',
+    description:
+      'Deletes a village. Requires ADMIN role.',
   })
   @ApiParam({
     name: 'id',
@@ -219,8 +264,20 @@ export class VillagesController {
     description: 'Invalid UUID',
   })
   @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Insufficient permissions',
+  })
+  @ApiResponse({
     status: 404,
     description: 'Village not found',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Village has related records and cannot be deleted',
   })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.villagesService.remove(id);

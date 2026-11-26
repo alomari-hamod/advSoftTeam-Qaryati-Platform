@@ -1,0 +1,38 @@
+erDiagram
+    GOVERNORATE ||--o{ VILLAGE : contains
+    SOURCE |o--o{ VILLAGE : "name-origin evidence"
+    VILLAGE ||--o{ VILLAGE_ALIAS : has
+    SOURCE |o--o{ VILLAGE_ALIAS : cites
+    VILLAGE ||--o{ VILLAGE_NEIGHBOR : "nearby relation from"
+    VILLAGE ||--o{ VILLAGE_NEIGHBOR : "nearby relation to"
+    VILLAGE ||--o{ POPULATION_RECORD : has
+    SOURCE ||--o{ POPULATION_RECORD : documents
+    USER |o--o{ POPULATION_RECORD : "created / verified by"
+    USER |o--o{ SOURCE : created
+    VILLAGE ||--o{ HISTORICAL_EVENT : records
+    VILLAGE ||--o{ LANDMARK : contains
+    VILLAGE ||--o{ HERITAGE_ITEM : preserves
+    VILLAGE ||--o{ AGRICULTURE_ITEM : cultivates
+    VILLAGE ||--o{ ECONOMIC_ACTIVITY : supports
+    VILLAGE ||--o{ FACILITY : offers
+    SOURCE |o--o{ HISTORICAL_EVENT : cites
+    SOURCE |o--o{ LANDMARK : cites
+    SOURCE |o--o{ HERITAGE_ITEM : cites
+    SOURCE |o--o{ AGRICULTURE_ITEM : cites
+    SOURCE |o--o{ ECONOMIC_ACTIVITY : cites
+    USER |o--o{ AUDIT_LOG : actor
+
+    GOVERNORATE { uuid id PK string code UK string nameAr string nameEn }
+    VILLAGE { uuid id PK uuid governorateId FK string slug UK string nameAr string nameEn decimal latitude decimal longitude }
+    VILLAGE_ALIAS { uuid id PK uuid villageId FK string name enum kind uuid sourceId FK }
+    VILLAGE_NEIGHBOR { uuid villageId PK,FK uuid neighborId PK,FK }
+    SOURCE { uuid id PK string referenceCode UK string title string publisher enum type bool isActive }
+    POPULATION_RECORD { uuid id PK uuid villageId FK int referenceYear int population uuid sourceId FK enum status uuid createdById FK uuid verifiedById FK datetime archivedAt }
+    USER { uuid id PK string email UK string passwordHash enum role bool isActive }
+    AUDIT_LOG { uuid id PK uuid actorId FK uuid entityId enum action json before json after datetime createdAt }
+    HISTORICAL_EVENT { uuid id PK uuid villageId FK uuid sourceId FK int eventYear }
+    LANDMARK { uuid id PK uuid villageId FK uuid sourceId FK enum type }
+    HERITAGE_ITEM { uuid id PK uuid villageId FK uuid sourceId FK string category }
+    AGRICULTURE_ITEM { uuid id PK uuid villageId FK uuid sourceId FK string cropName }
+    ECONOMIC_ACTIVITY { uuid id PK uuid villageId FK uuid sourceId FK string name }
+    FACILITY { uuid id PK uuid villageId FK enum type }

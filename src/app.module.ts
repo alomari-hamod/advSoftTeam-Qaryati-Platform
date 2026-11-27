@@ -11,6 +11,12 @@ import { AppService } from './app.service';
 import { VillagesModule } from './modules/villages/villages.module';
 import { PrismaModule } from './prisma/prisma.module';
 
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { HistoryModule } from './modules/history/history.module';
+import { HeritageModule } from './modules/heritage/heritage.module';
+import { LandmarksModule } from './modules/landmarks/landmarks.module';
+
 export const { ObserveModule, ObserveInstrument } =
   createObserveModule();
 
@@ -35,14 +41,32 @@ export const { ObserveModule, ObserveInstrument } =
           .default(3000),
 
         DATABASE_URL: Joi.string().uri().required(),
+
+        JWT_SECRET: Joi.string()
+  .min(32)
+  .pattern(/^(?!REPLACE_).+$/)
+  .required(),
+
+JWT_ISSUER: Joi.string()
+  .min(1)
+  .default('qaryati-auth'),
+
+JWT_AUDIENCE: Joi.string()
+  .min(1)
+  .default('qaryati-api'),
       }),
     }),
 
     PrismaModule,
     AccessModule,
+    AuthModule,
+    UsersModule,
     VillagesModule,
     SourcesModule,
     PopulationsModule,
+    HistoryModule,
+    HeritageModule,
+    LandmarksModule,
   ],
   controllers: [AppController],
   providers: [AppService],

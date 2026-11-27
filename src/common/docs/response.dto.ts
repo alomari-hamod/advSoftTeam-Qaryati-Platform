@@ -33,7 +33,12 @@ export class SourceCitationResponseDto {
   @ApiProperty() title!: string;
   @ApiProperty() publisher!: string;
   @ApiProperty({ enum: SourceType }) type!: SourceType;
-  @ApiPropertyOptional({ nullable: true }) url?: string | null;
+ @ApiPropertyOptional({
+  type: String,
+  nullable: true,
+  example: 'https://example.com/source',
+})
+url?: string | null;
   @ApiProperty() isActive!: boolean;
 }
 

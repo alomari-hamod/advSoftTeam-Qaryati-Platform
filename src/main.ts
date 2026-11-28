@@ -27,6 +27,7 @@ async function bootstrap() {
     .setTitle('Qaryati API')
     .setDescription('Palestinian Villages Knowledge Platform')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

@@ -31,4 +31,46 @@ describe('AgricultureService', () => {
     tx.agricultureItem.findMany.mockResolvedValue([]);
     await expect(service.findByVillage(villageId)).resolves.toEqual([]);
   });
+
+  // Additional domain service tests
+
+  it('rejects crops for a missing village', async () => {
+    tx.village.findUnique.mockResolvedValue(null);
+    await expect(service.create({ villageId, name: 'Olives' }, actor))
+      .rejects.toThrow('Village not found');
+    expect(tx.agricultureItem.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an inactive source', async () => {
+    tx.source.findUnique.mockResolvedValue({ isActive: false });
+    await expect(service.create({
+      villageId, name: 'Olives', sourceId: villageId
+    }, actor)).rejects.toThrow('An existing active source is required');
+    expect(tx.agricultureItem.create).not.toHaveBeenCalled();
+  });
+
+  it('updates a crop and records an audit log', async () => {
+    const crop = { id: 'crop-id', villageId, cropName: 'Olives',
+      description: null, sourceId: null, source: null };
+    tx.agricultureItem.findUnique.mockResolvedValue(crop);
+    tx.agricultureItem.update.mockResolvedValue({
+      ...crop, cropName: 'Wheat'
+    });
+    const result = await service.update('crop-id', { name: 'Wheat' }, actor);
+    expect(result.name).toBe('Wheat');
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
+
+  it('deletes a crop and records an audit log', async () => {
+    tx.agricultureItem.findUnique.mockResolvedValue({
+      id: 'crop-id', villageId, cropName: 'Olives',
+      description: null, sourceId: null
+    });
+    await expect(service.remove('crop-id', actor))
+      .resolves.toEqual({ id: 'crop-id', deleted: true });
+    expect(tx.agricultureItem.delete).toHaveBeenCalledWith({
+      where: { id: 'crop-id' }
+    });
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
 });

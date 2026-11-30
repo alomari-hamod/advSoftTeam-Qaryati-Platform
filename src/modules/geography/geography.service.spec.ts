@@ -72,4 +72,60 @@ describe('GeographyService', () => {
     http.get.mockReturnValue(throwError(() => new Error('network')));
     await expect(service.searchLocation('Jayyus')).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
+
+  // Additional domain service tests
+
+  it('rejects a blank location search', async () => {
+    await expect(service.searchLocation('   '))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it('rejects an excessively long location search', async () => {
+    await expect(service.searchLocation('a'.repeat(121)))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it('updates geography coordinates and audits the change', async () => {
+    const village = {
+      id: villageId, latitude: new Prisma.Decimal(32),
+      longitude: new Prisma.Decimal(35),
+      elevationMeters: null, landAreaKm2: null
+    };
+    tx.village.findUnique.mockResolvedValue(village);
+    tx.village.update.mockResolvedValue({
+      ...village, latitude: new Prisma.Decimal(32.5)
+    });
+    const result = await service.update(villageId, {
+      latitude: 32.5
+    }, actor);
+    expect(result.latitude).toBe(32.5);
+    expect(result.longitude).toBe(35);
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
+
+  it('clears geography without deleting the village', async () => {
+    tx.village.findUnique.mockResolvedValue({
+      id: villageId, latitude: new Prisma.Decimal(32),
+      longitude: new Prisma.Decimal(35),
+      elevationMeters: 500, landAreaKm2: null
+    });
+    tx.village.update.mockResolvedValue({
+      id: villageId, latitude: null, longitude: null,
+      elevationMeters: null, landAreaKm2: null
+    });
+    await expect(service.remove(villageId, actor))
+      .resolves.toEqual({ villageId, deleted: true });
+    expect(tx.village.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: villageId },
+        data: {
+          latitude: null, longitude: null,
+          elevationMeters: null, landAreaKm2: null
+        }
+      })
+    );
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
 });

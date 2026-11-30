@@ -27,4 +27,51 @@ describe('EconomyService', () => {
     expect(result.type).toBe('industry');
     expect(tx.auditLog.create).toHaveBeenCalled();
   });
+
+  // Additional domain service tests
+
+  it('rejects activities for a missing village', async () => {
+    tx.village.findUnique.mockResolvedValue(null);
+    await expect(service.create({
+      villageId, name: 'Farming', type: EconomicActivityType.INDUSTRY
+    }, actor)).rejects.toThrow('Village not found');
+    expect(tx.economicActivity.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an empty activity update', async () => {
+    await expect(service.update('activity-id', {}, actor))
+      .rejects.toThrow('No fields provided');
+    expect(tx.economicActivity.update).not.toHaveBeenCalled();
+  });
+
+  it('updates an economic activity and audits the change', async () => {
+    const activity = {
+      id: 'activity-id', villageId, name: 'Farming',
+      type: EconomicActivityType.INDUSTRY,
+      description: null, sourceId: null, source: null
+    };
+    tx.economicActivity.findUnique.mockResolvedValue(activity);
+    tx.economicActivity.update.mockResolvedValue({
+      ...activity, name: 'Food Production'
+    });
+    const result = await service.update('activity-id', {
+      name: 'Food Production'
+    }, actor);
+    expect(result.name).toBe('Food Production');
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
+
+  it('deletes an activity and records an audit log', async () => {
+    tx.economicActivity.findUnique.mockResolvedValue({
+      id: 'activity-id', villageId, name: 'Farming',
+      type: EconomicActivityType.INDUSTRY,
+      description: null, sourceId: null
+    });
+    await expect(service.remove('activity-id', actor))
+      .resolves.toEqual({ id: 'activity-id', deleted: true });
+    expect(tx.economicActivity.delete).toHaveBeenCalledWith({
+      where: { id: 'activity-id' }
+    });
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
 });

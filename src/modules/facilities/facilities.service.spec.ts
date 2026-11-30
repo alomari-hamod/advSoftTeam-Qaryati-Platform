@@ -26,4 +26,52 @@ describe('FacilitiesService', () => {
     expect(result.type).toBe('school');
     expect(tx.auditLog.create).toHaveBeenCalled();
   });
+
+  // Additional domain service tests
+
+  it('rejects facilities for a missing village', async () => {
+    tx.village.findUnique.mockResolvedValue(null);
+    await expect(service.create({
+      villageId, name: 'School', type: FacilityType.SCHOOL
+    }, actor)).rejects.toThrow('Village not found');
+    expect(tx.facility.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects deletion of a missing facility', async () => {
+    tx.facility.findUnique.mockResolvedValue(null);
+    await expect(service.remove('missing-id', actor))
+      .rejects.toThrow('Facility not found');
+    expect(tx.facility.delete).not.toHaveBeenCalled();
+  });
+
+  it('updates a facility and audits the change', async () => {
+    const facility = {
+      id: 'facility-id', villageId, name: 'School',
+      type: FacilityType.SCHOOL, description: null,
+      createdAt: new Date('2026-01-01T00:00:00.000Z')
+    };
+    tx.facility.findUnique.mockResolvedValue(facility);
+    tx.facility.update.mockResolvedValue({
+      ...facility, name: 'Primary School'
+    });
+    const result = await service.update('facility-id', {
+      name: 'Primary School'
+    }, actor);
+    expect(result.name).toBe('Primary School');
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
+
+  it('deletes a facility and records an audit log', async () => {
+    tx.facility.findUnique.mockResolvedValue({
+      id: 'facility-id', villageId, name: 'School',
+      type: FacilityType.SCHOOL, description: null,
+      createdAt: new Date('2026-01-01T00:00:00.000Z')
+    });
+    await expect(service.remove('facility-id', actor))
+      .resolves.toEqual({ id: 'facility-id', deleted: true });
+    expect(tx.facility.delete).toHaveBeenCalledWith({
+      where: { id: 'facility-id' }
+    });
+    expect(tx.auditLog.create).toHaveBeenCalled();
+  });
 });

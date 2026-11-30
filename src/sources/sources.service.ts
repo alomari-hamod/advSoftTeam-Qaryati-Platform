@@ -1,6 +1,6 @@
 
 import {
-  BadRequestException, Injectable, NotFoundException
+  BadRequestException, ConflictException, Injectable, NotFoundException
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Source } from '@prisma/client';
@@ -63,27 +63,34 @@ export class SourcesService {
   ) {
     this.checkYear(dto.publishedYear);
 
-    return this.db.$transaction(async tx => {
-      const source = await tx.source.create({
-        data: {
-          ...dto,
-          createdById: actor.id
-        }
-      });
+    try {
+      return await this.db.$transaction(async tx => {
+        const source = await tx.source.create({
+          data: {
+            ...dto,
+            createdById: actor.id
+          }
+        });
 
-      await tx.auditLog.create({
-        data: {
-          entityType: 'Source',
-          entityId: source.id,
-          actorId: actor.id,
-          action: 'CREATE',
-          requestId,
-          after: this.auditSnapshot(source)
-        }
-      });
+        await tx.auditLog.create({
+          data: {
+            entityType: 'Source',
+            entityId: source.id,
+            actorId: actor.id,
+            action: 'CREATE',
+            requestId,
+            after: this.auditSnapshot(source)
+          }
+        });
 
-      return source;
-    });
+        return source;
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Source reference code already exists');
+      }
+      throw error;
+    }
   }
 
   async update(
@@ -93,35 +100,45 @@ export class SourcesService {
     requestId: string | null = null
   ) {
     this.checkYear(dto.publishedYear);
+    if (Object.keys(dto).length === 0) {
+      throw new BadRequestException('No fields provided');
+    }
 
-    return this.db.$transaction(async tx => {
-      const before = await tx.source.findUnique({
-        where: { id }
-      });
+    try {
+      return await this.db.$transaction(async tx => {
+        const before = await tx.source.findUnique({
+          where: { id }
+        });
 
-      if (!before) {
-        throw new NotFoundException('Source not found');
-      }
-
-      const source = await tx.source.update({
-        where: { id },
-        data: dto
-      });
-
-      await tx.auditLog.create({
-        data: {
-          entityType: 'Source',
-          entityId: id,
-          actorId: actor.id,
-          action: 'UPDATE',
-          requestId,
-          before: this.auditSnapshot(before),
-          after: this.auditSnapshot(source)
+        if (!before) {
+          throw new NotFoundException('Source not found');
         }
-      });
 
-      return source;
-    });
+        const source = await tx.source.update({
+          where: { id },
+          data: dto
+        });
+
+        await tx.auditLog.create({
+          data: {
+            entityType: 'Source',
+            entityId: id,
+            actorId: actor.id,
+            action: 'UPDATE',
+            requestId,
+            before: this.auditSnapshot(before),
+            after: this.auditSnapshot(source)
+          }
+        });
+
+        return source;
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('Source reference code already exists');
+      }
+      throw error;
+    }
   }
 
   private auditSnapshot(source: Source) {

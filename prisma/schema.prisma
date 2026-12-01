@@ -59,6 +59,11 @@ enum FacilityType {
   OTHER
 }
 
+enum EconomicActivityType {
+  INDUSTRY
+  PROFESSION
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -243,14 +248,15 @@ model AgricultureItem {
 }
 
 model EconomicActivity {
-  id          String   @id @default(uuid()) @db.Uuid
-  villageId   String   @db.Uuid
-  village     Village  @relation(fields: [villageId], references: [id], onDelete: Restrict)
-  name        String   @db.VarChar(160)
-  description String?  @db.Text
-  sourceId    String?  @db.Uuid
-  source      Source?  @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  @@index([villageId])
+  id          String                @id @default(uuid()) @db.Uuid
+  villageId   String                @db.Uuid
+  village     Village               @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  name        String                @db.VarChar(160)
+  type        EconomicActivityType  @default(INDUSTRY)
+  description String?               @db.Text
+  sourceId    String?               @db.Uuid
+  source      Source?               @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  @@index([villageId, type])
 }
 
 model Facility {

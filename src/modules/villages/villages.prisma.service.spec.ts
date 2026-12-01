@@ -47,6 +47,7 @@ describe('VillagesPrismaService', () => {
     village: {
       findUnique: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -175,13 +176,9 @@ describe('VillagesPrismaService', () => {
   });
 
   it('should paginate villages', async () => {
+    prismaMock.village.count.mockResolvedValue(2);
     prismaMock.village.findMany.mockResolvedValue([
-      record,
-      {
-        ...record,
-        id: '33333333-3333-4333-8333-333333333333',
-        nameAr: 'عصيرة الشمالية',
-      },
+      { ...record },
     ]);
 
     const result = await service.findAll(

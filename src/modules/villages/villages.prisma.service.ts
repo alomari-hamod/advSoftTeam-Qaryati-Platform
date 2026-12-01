@@ -262,46 +262,37 @@ export class VillagesPrismaService {
       );
     }
 
-    const records = await this.prisma.village.findMany({
-      where,
-      include: {
-        governorate: true,
-        aliases: true,
-      },
-      orderBy: {
-        createdAt: 'asc',
-      },
-    });
+    const orderBy: Prisma.VillageOrderByWithRelationInput = sort
+      ? { nameAr: sort }
+      : { createdAt: 'asc' };
 
-    const results = records.map((record) =>
-      this.toVillage(record),
-    );
-
-    if (sort !== undefined) {
-      results.sort((a, b) => {
-        const comparison = a.nameAr.localeCompare(
-          b.nameAr,
-          'ar',
-        );
-
-        return sort === 'desc'
-          ? -comparison
-          : comparison;
-      });
-    }
+    const include = {
+      governorate: true,
+      aliases: true,
+    } as const;
 
     if (page === undefined && limit === undefined) {
-      return results;
+      const records = await this.prisma.village.findMany({
+        where,
+        include,
+        orderBy,
+      });
+      return records.map((record) => this.toVillage(record));
     }
 
-    const total = results.length;
-    const startIndex = (pageNumber - 1) * limitNumber;
+    const [total, records] = await Promise.all([
+      this.prisma.village.count({ where }),
+      this.prisma.village.findMany({
+        where,
+        include,
+        orderBy,
+        skip: (pageNumber - 1) * limitNumber,
+        take: limitNumber,
+      }),
+    ]);
 
     return {
-      data: results.slice(
-        startIndex,
-        startIndex + limitNumber,
-      ),
+      data: records.map((record) => this.toVillage(record)),
       meta: {
         total,
         page: pageNumber,

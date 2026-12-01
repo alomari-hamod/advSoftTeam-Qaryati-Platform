@@ -16,6 +16,10 @@ import { UsersModule } from './modules/users/users.module';
 import { HistoryModule } from './modules/history/history.module';
 import { HeritageModule } from './modules/heritage/heritage.module';
 import { LandmarksModule } from './modules/landmarks/landmarks.module';
+import { GeographyModule } from './modules/geography/geography.module';
+import { AgricultureModule } from './modules/agriculture/agriculture.module';
+import { EconomyModule } from './modules/economy/economy.module';
+import { FacilitiesModule } from './modules/facilities/facilities.module';
 
 export const { ObserveModule, ObserveInstrument } =
   createObserveModule();
@@ -67,6 +71,10 @@ JWT_AUDIENCE: Joi.string()
     HistoryModule,
     HeritageModule,
     LandmarksModule,
+    GeographyModule,
+    AgricultureModule,
+    EconomyModule,
+    FacilitiesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

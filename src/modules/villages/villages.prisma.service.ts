@@ -8,6 +8,7 @@ import {
 
 import { randomUUID } from 'node:crypto';
 import {
+  AuditAction,
   Prisma,
   VillageNameKind,
 } from '@prisma/client';
@@ -17,12 +18,19 @@ import { CreateVillageDto } from './dto/create-village.dto';
 import { UpdateVillageDto } from './dto/update-village.dto';
 
 import type { Village } from './villages.service';
+import { writeAudit } from '../audit/audit-write';
+
+const villageListSelect = {
+  id: true,
+  nameAr: true,
+  nameEn: true,
+  nameOrigin: true,
+  governorate: { select: { nameAr: true } },
+  aliases: { select: { name: true, kind: true } },
+} satisfies Prisma.VillageSelect;
 
 type VillageWithRelations = Prisma.VillageGetPayload<{
-  include: {
-    governorate: true;
-    aliases: true;
-  };
+  select: typeof villageListSelect;
 }>;
 
 type PaginatedVillages = {
@@ -42,7 +50,7 @@ export class VillagesPrismaService {
   ) {}
 
   // Convert database record to existing API format
-  private toVillage(record: VillageWithRelations): Village {
+  private toVillage(record: VillageWithRelations) {
     return {
       id: record.id,
       nameAr: record.nameAr,
@@ -124,7 +132,7 @@ export class VillagesPrismaService {
   }
 
   // Create a village
-  async create(dto: CreateVillageDto): Promise<Village> {
+  async create(dto: CreateVillageDto, actorId?: string): Promise<Village> {
     return this.prisma.$transaction(async (tx) => {
       const governorate = await this.resolveGovernorate(
         tx,
@@ -175,7 +183,9 @@ export class VillagesPrismaService {
         },
       });
 
-      return this.toVillage(record);
+      const after = this.toVillage(record);
+      await writeAudit(tx, 'Village', record.id, AuditAction.CREATE, actorId, undefined, after);
+      return after;
     });
   }
 
@@ -266,15 +276,10 @@ export class VillagesPrismaService {
       ? { nameAr: sort }
       : { createdAt: 'asc' };
 
-    const include = {
-      governorate: true,
-      aliases: true,
-    } as const;
-
     if (page === undefined && limit === undefined) {
       const records = await this.prisma.village.findMany({
         where,
-        include,
+        select: villageListSelect,
         orderBy,
       });
       return records.map((record) => this.toVillage(record));
@@ -284,7 +289,7 @@ export class VillagesPrismaService {
       this.prisma.village.count({ where }),
       this.prisma.village.findMany({
         where,
-        include,
+        select: villageListSelect,
         orderBy,
         skip: (pageNumber - 1) * limitNumber,
         take: limitNumber,
@@ -306,19 +311,14 @@ export class VillagesPrismaService {
   async update(
     id: string,
     dto: UpdateVillageDto,
+    actorId?: string,
   ): Promise<Village> {
     if (Object.keys(dto).length === 0) {
       throw new BadRequestException('No fields provided');
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.village.findUnique({
-        where: { id },
-      });
-
-      if (!existing) {
-        throw new NotFoundException('Village not found');
-      }
+      const existing = await this.lockVillage(tx, id);
 
       const governorate = dto.governorate !== undefined
         ? await this.resolveGovernorate(tx, dto.governorate)
@@ -403,22 +403,17 @@ export class VillagesPrismaService {
         },
       });
 
-      return this.toVillage(record);
+      const after = this.toVillage(record);
+      await writeAudit(tx, 'Village', id, AuditAction.UPDATE, actorId, this.toVillage(existing), after);
+      return after;
     });
   }
 
   // Delete a village
-  async remove(id: string): Promise<{ message: string }> {
+  async remove(id: string, actorId?: string): Promise<{ message: string }> {
     try {
       await this.prisma.$transaction(async (tx) => {
-        const existing = await tx.village.findUnique({
-          where: { id },
-          select: { id: true },
-        });
-
-        if (!existing) {
-          throw new NotFoundException('Village not found');
-        }
+        const existing = await this.lockVillage(tx, id);
 
         await tx.villageAlias.deleteMany({
           where: { villageId: id },
@@ -427,6 +422,7 @@ export class VillagesPrismaService {
         await tx.village.delete({
           where: { id },
         });
+        await writeAudit(tx, 'Village', id, AuditAction.DELETE, actorId, this.toVillage(existing));
       });
     } catch (error) {
       if (
@@ -444,5 +440,15 @@ export class VillagesPrismaService {
     return {
       message: 'Village deleted successfully',
     };
+  }
+
+  private async lockVillage(tx: Prisma.TransactionClient, id: string) {
+    await tx.$queryRaw`SELECT id FROM "Village" WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
+    const existing = await tx.village.findUnique({
+      where: { id },
+      include: { governorate: true, aliases: true },
+    });
+    if (!existing) throw new NotFoundException('Village not found');
+    return existing;
   }
 }

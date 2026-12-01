@@ -26,6 +26,7 @@ describe('Villages API (e2e)', () => {
   const editorToken = 'Bearer test-editor';
   const adminToken = 'Bearer test-admin';
   const viewerToken = 'Bearer test-viewer';
+  const actorId = randomUUID();
 
   let villageId: string;
 
@@ -58,7 +59,7 @@ describe('Villages API (e2e)', () => {
             }
 
             req.actor = {
-              id: '11111111-1111-4111-8111-111111111111',
+              id: actorId,
               role,
             };
 
@@ -84,6 +85,10 @@ describe('Villages API (e2e)', () => {
 
     await app.init();
 
+    await prisma.user.create({
+      data: { id: actorId, email: `village-test-${runId}@example.test`, passwordHash: 'unused', role: UserRole.EDITOR },
+    });
+
     const response = await request(app.getHttpServer())
       .post('/api/v1/villages')
       .set('Authorization', editorToken)
@@ -100,6 +105,8 @@ describe('Villages API (e2e)', () => {
   afterAll(async () => {
     try {
       if (prisma) {
+        await prisma.auditLog.deleteMany({ where: { actorId } });
+        await prisma.user.deleteMany({ where: { id: actorId } });
         const testGovernorate =
           await prisma.governorate.findFirst({
             where: { nameAr: governorate },

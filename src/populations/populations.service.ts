@@ -1,4 +1,5 @@
 
+import { currentRequestId } from '../common/logging/request-context';
 import {
   BadRequestException,
   ConflictException,
@@ -521,7 +522,7 @@ export class PopulationsService {
         entityId,
         action,
 
-        requestId: normalizedRequestId,
+        requestId: currentRequestId() ?? normalizedRequestId,
 
         ...(before !== undefined ? { before } : {}),
         ...(after !== undefined ? { after } : {}),

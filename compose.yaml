@@ -1,0 +1,56 @@
+name: qaryati-integrated
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qaryati_docker
+      POSTGRES_USER: qaryati
+      POSTGRES_PASSWORD: ${QARYATI_DOCKER_DB_PASSWORD:?Generate a Docker database password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: &database_url "postgresql://qaryati:${QARYATI_DOCKER_DB_PASSWORD:?Generate a Docker database password}@postgres:5432/qaryati_docker?schema=public"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: runtime
+    init: true
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database_url
+      JWT_SECRET: ${QARYATI_DOCKER_JWT_SECRET:?Generate a Docker JWT secret}
+      JWT_ISSUER: ${QARYATI_DOCKER_JWT_ISSUER:-qaryati-auth}
+      JWT_AUDIENCE: ${QARYATI_DOCKER_JWT_AUDIENCE:-qaryati-api}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3001:3001"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/villages?limit=1',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 3s
+
+volumes:
+  postgres_data:

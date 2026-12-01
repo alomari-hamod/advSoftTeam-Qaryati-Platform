@@ -18,15 +18,15 @@ The following technologies have been selected for the project:
 | Runtime Environment | Node.js |
 | Backend Framework | NestJS |
 | Architecture | Modular Monolith + Layered Architecture |
-| Database | PostgreSQL (planned integration) |
-| ORM | Prisma + selected Raw SQL queries (planned) |
-| Authentication | JWT + Passport (planned) |
-| Authorization | Role-Based Access Control (planned) |
+| Database | PostgreSQL |
+| ORM | Prisma and parameterized SQL for row locking |
+| Authentication | JWT + Passport |
+| Authorization | Role-based access control |
 | API Documentation | Apidog + Swagger/OpenAPI |
 | Unit Testing | Jest |
 | End-to-End Testing | Jest + Supertest |
-| Performance Testing | k6 (planned) |
-| Containerization | Docker + Docker Compose (planned) |
+| Performance Testing | k6 |
+| Containerization | Root Docker Compose stack for the integrated backend |
 
 ## 3. Architectural Style
 
@@ -42,7 +42,7 @@ The architecture also supports incremental development by the five project membe
 
 ## 4. Layered Architecture
 
-The intended request-processing flow is:
+The API processes requests through these layers.
 
 **HTTP Request → Controller → Service → Repository/Data Access → PostgreSQL**
 
@@ -63,21 +63,17 @@ Controllers should remain focused on HTTP-related responsibilities rather than i
 
 The Service layer implements application and business logic.
 
-For example, `VillagesService` currently supports village creation, retrieval, searching, updating, and deletion.
+The village controller uses `VillagesPrismaService` for persistent creation, retrieval, search, update, and deletion.
 
 Services are responsible for coordinating operations and enforcing applicable business rules.
 
 ### 4.3 Data Access Layer
 
-A dedicated data-access layer is planned for database operations.
-
-It will use Prisma for standard relational database access and selected Raw SQL queries where appropriate.
-
-The current village implementation uses temporary in-memory storage. Persistent database integration has not yet been implemented.
+Domain services use the shared Prisma service for PostgreSQL access. Village updates and deletes use a parameterized row lock before taking their audit snapshots.
 
 ## 5. Module Organization
 
-The planned modules are:
+The main domain boundaries are summarized below.
 
 | Module | Responsibility |
 |---|---|
@@ -91,36 +87,18 @@ The planned modules are:
 | Sources | Information references and provenance |
 | Audit | Change tracking and data quality |
 
-These are proposed logical module boundaries. Their final interfaces and dependencies will be refined during implementation.
+Geography integrates an external geocoding provider through a service boundary. The shared request middleware and audit store support the domain modules.
 
-Currently, the Villages module has been implemented as the first functional module.
+## 6. Repository structure
 
-## 6. Current Project Structure
-
-The relevant current structure is:
-
-```text
-src/
-├── main.ts
-├── app.module.ts
-├── common/
-│   └── filters/
-│       └── http-exception.filter.ts
-├── config/
-└── modules/
-    └── villages/
-        ├── dto/
-        │   ├── create-village.dto.ts
-        │   └── update-village.dto.ts
-        ├── villages.controller.ts
-        ├── villages.service.ts
-        ├── villages.module.ts
-        └── villages.service.spec.ts
-
-test/
-├── app.e2e-spec.ts
-└── villages.e2e-spec.ts
-```
+| Path | Responsibility |
+| --- | --- |
+| `src/main.ts` and `src/app.module.ts` | Bootstrap, configuration, and module wiring |
+| `src/common` | Shared authorization, validation, error handling, and request logging |
+| `src/modules`, `src/populations`, and `src/sources` | Domain controllers and services |
+| `src/prisma` and `prisma` | Shared ORM service, schema, and migrations |
+| `test` and `performance` | HTTP suites and k6 workloads |
+| `docs/erd` and `docs/adr` | Data model and architecture decisions |
 
 ## 7. REST API Design
 
@@ -138,7 +116,7 @@ The Villages module exposes:
 | PATCH | `/api/v1/villages/:id` | Update a village |
 | DELETE | `/api/v1/villages/:id` | Delete a village |
 
-The current version uses a fixed version prefix. Additional pagination, sorting, filtering, and domain-specific APIs will be introduced as development progresses.
+Village lists support filtering, search, sorting, and optional pagination. Swagger is available at `/api/docs`. [Domain API guide](modules-api.md)
 
 ## 8. Validation and Error Handling
 
@@ -158,70 +136,19 @@ The environment configuration is managed using `@nestjs/config`, with Joi valida
 
 Local environment variables are stored in `.env`, while `.env.example` provides a shareable configuration template.
 
-## 9. Testing Strategy
+## 9. Testing strategy
 
-The project currently uses Jest for unit testing and Jest with Supertest for end-to-end testing.
+Jest unit tests exercise services and HTTP middleware. The database integration suite and Supertest E2E suites run against a freshly migrated PostgreSQL test database. [Testing report](student5-testing-report.md)
 
-The Villages module has been tested for:
+## 10. Security and data management
 
-- Village creation and retrieval.
-- Searching and updating.
-- Village deletion.
-- Invalid request validation.
-- Missing resources.
-- Structured HTTP error responses.
+Passport validates bearer JWTs and looks up active accounts. Guards enforce role requirements on protected endpoints. Passwords are hashed with bcrypt. PostgreSQL stores village and account data, provenance, and transactional audit events. The audit API requires the administrator role. [Student 3 authentication handoff](student3-handoff.md) ? [Audit and logging implementation](student5-implementation-report.md)
 
-The latest completed test runs reported seven passing unit tests and ten passing end-to-end tests across their respective test suites.
+## 11. Performance and verification
 
-These results demonstrate successful testing of the current in-memory implementation, not the completion of database integration or full system verification.
+The village list uses an explicit Prisma projection. k6 measures read and authenticated write workloads. Backend CI verifies the root application with PostgreSQL, and the HTTP middleware attaches a request ID to audit events and access logs. [Performance results](performance-report.md) ? [Backend CI workflow](../.github/workflows/backend-ci.yml)
 
-## 10. Security and Data Management
-
-Authentication, authorization, and persistent data management are planned for subsequent development stages.
-
-The intended security approach includes JWT, Passport, role-based access control, and secure password hashing using Argon2.
-
-Audit logging and source provenance will be introduced to support accountability and data reliability.
-
-Write operations are currently implemented for development and testing purposes and must be protected before production deployment.
-
-## 11. Deployment and Performance
-
-Docker and Docker Compose will be used to provide consistent application and database environments.
-
-Performance testing will be conducted using k6, covering read-heavy and authenticated write-oriented workloads.
-
-The team will measure latency, throughput, and error rates, identify a performance bottleneck, implement an evidence-based improvement, and compare the results.
-
-These activities remain planned and have not yet been completed.
-
-## 12. Current Status and Next Steps
-
-**Completed:**
-
-- Initial NestJS project setup.
-- GitHub repository integration and development branching.
-- Initial modular project organization.
-- Versioned REST API prefix.
-- Functional in-memory Villages CRUD operations.
-- Request validation using DTOs.
-- Global HTTP exception handling.
-- Environment configuration and Joi validation.
-- Initial unit and end-to-end tests.
-
-**Remaining work:**
-
-- Finalize module boundaries and dependency rules.
-- Design the database ERD and Prisma schema.
-- Replace in-memory storage with PostgreSQL persistence.
-- Implement authentication and authorization.
-- Extend village information and related domain modules.
-- Add API documentation and security-focused tests.
-- Complete Docker deployment and performance analysis.
-- Review code changes through Pull Requests.
-- Maintain and update Architecture Decision Records.
-
-## 13. Architectural Rationale
+## 12. Architectural Rationale
 
 The chosen architecture balances modularity, maintainability, testability, and implementation complexity.
 

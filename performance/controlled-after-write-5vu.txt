@@ -1,0 +1,37 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 290     9.584346/s
+    checks_succeeded...: 100.00% 290 out of 290
+    checks_failed......: 0.00%   0 out of 290
+
+    ✓ Village created
+
+    HTTP
+    http_req_duration..............: avg=20.73ms  min=10.7ms   med=18.23ms  max=40.27ms  p(90)=31.75ms  p(95)=33.04ms 
+      { expected_response:true }...: avg=20.73ms  min=10.7ms   med=18.23ms  max=40.27ms  p(90)=31.75ms  p(95)=33.04ms 
+    http_req_failed................: 0.00%  0 out of 290
+    http_reqs......................: 290    9.584346/s
+
+    EXECUTION
+    iteration_duration.............: avg=521.65ms min=511.13ms med=519.12ms max=544.33ms p(90)=532.09ms p(95)=535.61ms
+    iterations.....................: 290    9.584346/s
+    vus............................: 5      min=5        max=5
+    vus_max........................: 5      min=5        max=5
+
+    NETWORK
+    data_received..................: 125 kB 4.1 kB/s
+    data_sent......................: 152 kB 5.0 kB/s
+
+
+

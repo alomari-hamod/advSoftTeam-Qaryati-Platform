@@ -7,7 +7,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma, UserRole } from '@prisma/client';
+import { AuditAction, Prisma, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 import { PrismaService } from '../../prisma/prisma.service';
@@ -15,6 +15,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UserResponseDto } from './responses/user-response.dto';
 import { AuthResponseDto } from './responses/auth-response.dto';
+import { userAuditSnapshot, writeAudit } from '../audit/audit-write';
 
 const PASSWORD_SALT_ROUNDS = 12;
 const MAX_PASSWORD_BYTES = 72;
@@ -72,14 +73,14 @@ export class AuthService {
     );
 
     try {
-      return await this.prisma.user.create({
-        data: {
-          email,
-          passwordHash,
-          role: UserRole.VIEWER,
-          isActive: true,
-        },
-        select: USER_SELECT,
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: { email, passwordHash, role: UserRole.VIEWER, isActive: true },
+          select: USER_SELECT,
+        });
+        await writeAudit(tx, 'User', user.id, AuditAction.CREATE, user.id,
+          undefined, userAuditSnapshot(user));
+        return user;
       });
     } catch (error) {
       if (

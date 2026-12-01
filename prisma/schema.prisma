@@ -70,6 +70,7 @@ enum AuditAction {
   ARCHIVE
   VERIFY
   CONFLICT
+  DELETE
 }
 
 model Governorate {

@@ -1,3 +1,4 @@
+import { currentRequestId } from '../../common/logging/request-context';
 import {
   BadRequestException,
   ConflictException,
@@ -94,6 +95,7 @@ export class FacilitiesService {
   private async audit(tx: Prisma.TransactionClient, actor: ActorIdentity, entityId: string, action: AuditAction, before?: Prisma.InputJsonValue, after?: Prisma.InputJsonValue) {
     await tx.auditLog.create({
       data: {
+        requestId: currentRequestId(),
         actorId: actor.id,
         entityType: 'Facility',
         entityId,

@@ -5,9 +5,10 @@ import {
   ConflictException,
 } from '@nestjs/common';
 
-import { Prisma, UserRole } from '@prisma/client';
+import { AuditAction, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UserResponseDto } from '../auth/responses/user-response.dto';
+import { userAuditSnapshot, writeAudit } from '../audit/audit-write';
 
 const USER_SELECT = {
   id: true,
@@ -56,15 +57,7 @@ export class UsersService {
       );
     }
 
-    return this.write(async (tx) => {
-      await this.requireActiveAdmin(tx, actorId);
-
-      return tx.user.update({
-        where: { id },
-        data: { role },
-        select: USER_SELECT,
-      });
-    });
+    return this.updateAccount(id, actorId, { role });
   }
 
   async updateStatus(
@@ -78,14 +71,29 @@ export class UsersService {
       );
     }
 
+    return this.updateAccount(id, actorId, { isActive });
+  }
+
+  private updateAccount(
+    id: string,
+    actorId: string,
+    data: { role?: UserRole; isActive?: boolean },
+  ): Promise<UserResponseDto> {
     return this.write(async (tx) => {
       await this.requireActiveAdmin(tx, actorId);
-
-      return tx.user.update({
+      const before = await tx.user.findUnique({
         where: { id },
-        data: { isActive },
+        select: { role: true, isActive: true },
+      });
+      if (!before) throw new NotFoundException('User not found');
+      const after = await tx.user.update({
+        where: { id },
+        data,
         select: USER_SELECT,
       });
+      await writeAudit(tx, 'User', id, AuditAction.UPDATE, actorId,
+        userAuditSnapshot(before), userAuditSnapshot(after));
+      return after;
     });
   }
 

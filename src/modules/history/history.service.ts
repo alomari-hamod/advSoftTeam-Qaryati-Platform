@@ -1,3 +1,4 @@
+import { currentRequestId } from '../../common/logging/request-context';
 import {
   Injectable,
   NotFoundException,
@@ -340,6 +341,7 @@ export class HistoryService {
   ) {
     await tx.auditLog.create({
       data: {
+        requestId: currentRequestId(),
         actorId: actor.id,
         entityType,
         entityId,

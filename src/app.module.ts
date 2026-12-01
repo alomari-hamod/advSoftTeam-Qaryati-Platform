@@ -1,5 +1,6 @@
 
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { HttpRequestMiddleware } from './common/logging/http-request.middleware';
 import { SourcesModule } from './sources/sources.module';
 import { PopulationsModule } from './populations/populations.module';
 import { createObserveModule } from '@nestjs/observe';
@@ -20,6 +21,7 @@ import { GeographyModule } from './modules/geography/geography.module';
 import { AgricultureModule } from './modules/agriculture/agriculture.module';
 import { EconomyModule } from './modules/economy/economy.module';
 import { FacilitiesModule } from './modules/facilities/facilities.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 export const { ObserveModule, ObserveInstrument } =
   createObserveModule();
@@ -75,8 +77,13 @@ JWT_AUDIENCE: Joi.string()
     AgricultureModule,
     EconomyModule,
     FacilitiesModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(HttpRequestMiddleware).forRoutes('{*path}');
+  }
+}

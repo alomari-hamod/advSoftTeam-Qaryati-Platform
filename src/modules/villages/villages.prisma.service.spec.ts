@@ -62,6 +62,8 @@ describe('VillagesPrismaService', () => {
       createMany: jest.fn(),
     },
     $transaction: jest.fn(),
+    $queryRaw: jest.fn(),
+    auditLog: { create: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -232,9 +234,7 @@ describe('VillagesPrismaService', () => {
   });
 
   it('should delete a village', async () => {
-    prismaMock.village.findUnique.mockResolvedValue({
-      id: villageId,
-    });
+    prismaMock.village.findUnique.mockResolvedValue(record);
 
     prismaMock.villageAlias.deleteMany.mockResolvedValue({
       count: 2,

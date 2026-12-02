@@ -1,0 +1,20 @@
+{
+  "full": {
+    "rows": 20,
+    "prismaResultJsonBytes": 18654,
+    "selectQueries": [
+      "SELECT \"public\".\"Village\".\"id\", \"public\".\"Village\".\"slug\", \"public\".\"Village\".\"nameAr\", \"public\".\"Village\".\"nameEn\", \"public\".\"Village\".\"nameOrigin\", \"public\".\"Village\".\"nameOriginSourceId\", \"public\".\"Village\".\"governorateId\", \"public\".\"Village\".\"localAuthority\", \"public\".\"Village\".\"locationDescription\", \"public\".\"Village\".\"latitude\", \"public\".\"Village\".\"longitude\", \"public\".\"Village\".\"elevationMeters\", \"public\".\"Village\".\"landAreaKm2\", \"public\".\"Village\".\"historicalOverview\", \"public\".\"Village\".\"createdAt\", \"public\".\"Village\".\"updatedAt\" FROM \"public\".\"Village\" WHERE (\"public\".\"Village\".\"nameAr\" ILIKE $1 OR \"public\".\"Village\".\"nameEn\" ILIKE $2 OR EXISTS(SELECT \"t0\".\"villageId\" FROM \"public\".\"VillageAlias\" AS \"t0\" WHERE (\"t0\".\"kind\" IN (CAST($3::text AS \"public\".\"VillageNameKind\"),CAST($4::text AS \"public\".\"VillageNameKind\")) AND \"t0\".\"name\" ILIKE $5 AND (\"public\".\"Village\".\"id\") = (\"t0\".\"villageId\") AND \"t0\".\"villageId\" IS NOT NULL))) ORDER BY \"public\".\"Village\".\"createdAt\" ASC LIMIT $6 OFFSET $7",
+      "SELECT \"public\".\"Governorate\".\"id\", \"public\".\"Governorate\".\"nameAr\", \"public\".\"Governorate\".\"nameEn\", \"public\".\"Governorate\".\"code\", \"public\".\"Governorate\".\"createdAt\", \"public\".\"Governorate\".\"updatedAt\" FROM \"public\".\"Governorate\" WHERE \"public\".\"Governorate\".\"id\" IN ($1) OFFSET $2",
+      "SELECT \"public\".\"VillageAlias\".\"id\", \"public\".\"VillageAlias\".\"villageId\", \"public\".\"VillageAlias\".\"name\", \"public\".\"VillageAlias\".\"language\", \"public\".\"VillageAlias\".\"kind\"::text, \"public\".\"VillageAlias\".\"sourceId\", \"public\".\"VillageAlias\".\"createdAt\" FROM \"public\".\"VillageAlias\" WHERE \"public\".\"VillageAlias\".\"villageId\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) OFFSET $21"
+    ]
+  },
+  "projected": {
+    "rows": 20,
+    "prismaResultJsonBytes": 4674,
+    "selectQueries": [
+      "SELECT \"public\".\"Village\".\"id\", \"public\".\"Village\".\"nameAr\", \"public\".\"Village\".\"nameEn\", \"public\".\"Village\".\"nameOrigin\", \"public\".\"Village\".\"governorateId\" FROM \"public\".\"Village\" WHERE (\"public\".\"Village\".\"nameAr\" ILIKE $1 OR \"public\".\"Village\".\"nameEn\" ILIKE $2 OR EXISTS(SELECT \"t0\".\"villageId\" FROM \"public\".\"VillageAlias\" AS \"t0\" WHERE (\"t0\".\"kind\" IN (CAST($3::text AS \"public\".\"VillageNameKind\"),CAST($4::text AS \"public\".\"VillageNameKind\")) AND \"t0\".\"name\" ILIKE $5 AND (\"public\".\"Village\".\"id\") = (\"t0\".\"villageId\") AND \"t0\".\"villageId\" IS NOT NULL))) ORDER BY \"public\".\"Village\".\"createdAt\" ASC LIMIT $6 OFFSET $7",
+      "SELECT \"public\".\"Governorate\".\"id\", \"public\".\"Governorate\".\"nameAr\" FROM \"public\".\"Governorate\" WHERE \"public\".\"Governorate\".\"id\" IN ($1) OFFSET $2",
+      "SELECT \"public\".\"VillageAlias\".\"id\", \"public\".\"VillageAlias\".\"name\", \"public\".\"VillageAlias\".\"kind\"::text, \"public\".\"VillageAlias\".\"villageId\" FROM \"public\".\"VillageAlias\" WHERE \"public\".\"VillageAlias\".\"villageId\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) OFFSET $21"
+    ]
+  }
+}

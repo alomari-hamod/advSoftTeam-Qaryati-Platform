@@ -67,6 +67,7 @@ enum EconomicActivityType {
 enum AuditAction {
   CREATE
   UPDATE
+  DELETE
   ARCHIVE
   VERIFY
   CONFLICT

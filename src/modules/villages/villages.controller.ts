@@ -26,6 +26,7 @@ import {
 } from '@nestjs/swagger';
 
 import { UserRole } from '@prisma/client';
+import { Actor, type ActorIdentity } from '../../common/auth/actor';
 
 import { JwtAccessGuard } from '../../common/auth/jwt-access.guard';
 import {
@@ -78,8 +79,8 @@ export class VillagesController {
     status: 409,
     description: 'Village already exists in this governorate',
   })
-  create(@Body() dto: CreateVillageDto) {
-    return this.villagesService.create(dto);
+  create(@Body() dto: CreateVillageDto, @Actor() actor: ActorIdentity) {
+    return this.villagesService.create(dto, actor.id);
   }
 
   // GET ALL VILLAGES - PUBLIC
@@ -236,8 +237,9 @@ export class VillagesController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateVillageDto,
+    @Actor() actor: ActorIdentity,
   ) {
-    return this.villagesService.update(id, dto);
+    return this.villagesService.update(id, dto, actor.id);
   }
 
   // DELETE VILLAGE - ADMIN ONLY
@@ -279,7 +281,7 @@ export class VillagesController {
     status: 409,
     description: 'Village has related records and cannot be deleted',
   })
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.villagesService.remove(id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @Actor() actor: ActorIdentity) {
+    return this.villagesService.remove(id, actor.id);
   }
 }

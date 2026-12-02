@@ -1,0 +1,48 @@
+name: Backend CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, 'feature/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://qaryati_ci:ci-only@127.0.0.1:5432/qaryati_ci
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: qaryati_ci
+          POSTGRES_USER: qaryati_ci
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qaryati_ci -d qaryati_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install prisma validate
+      - run: npm run prisma:generate
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test -- --runInBand
+      - name: PostgreSQL integration and E2E
+        run: node scripts/test-isolated-db.cjs

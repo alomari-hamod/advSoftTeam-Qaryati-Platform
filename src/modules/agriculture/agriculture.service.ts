@@ -1,3 +1,4 @@
+import { currentRequestId } from '../../common/logging/request-context';
 import {
   BadRequestException,
   ConflictException,
@@ -139,6 +140,7 @@ export class AgricultureService {
   ) {
     await tx.auditLog.create({
       data: {
+        requestId: currentRequestId(),
         actorId: actor.id,
         entityType: 'AgricultureItem',
         entityId,
